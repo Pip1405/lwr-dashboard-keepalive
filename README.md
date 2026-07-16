@@ -1,1 +1,1 @@
-# lwr-dashboard-keepalive
+# dashboard-keepalive
