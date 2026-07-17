@@ -1,12 +1,17 @@
+name: keep-alive
 on:
   schedule:
-    - cron: "*/5 * * * *"   # alle 5 Minuten – hält Render wach (15-Min-Timer)
-  workflow_dispatch:          # erlaubt manuelles Auslösen zum Testen
+    - cron: "*/15 * * * *"   # Startversuche; GitHub-Cron ist ungenau → interne Schleife überbrückt die Lücken
+  workflow_dispatch:
 jobs:
   ping:
     runs-on: ubuntu-latest
+    timeout-minutes: 32
     steps:
-      - name: Ping dashboard health endpoint
+      - name: Render wachhalten (~29 Min lang jede Minute /healthz pingen)
         run: |
-          curl -sS -o /dev/null -w "HTTP %{http_code}\n" --max-time 30 \
-            https://lwr-dashboard.de/healthz || true
+          for i in $(seq 1 29); do
+            code=$(curl -sS -o /dev/null -w "%{http_code}" --max-time 25 https://lwr-dashboard.de/healthz || echo ERR)
+            echo "$(date -u +%H:%M:%S) ping #$i -> $code"
+            [ "$i" -lt 29 ] && sleep 60
+          done
